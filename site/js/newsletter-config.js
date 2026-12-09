@@ -6,5 +6,5 @@ window.SARLE_NEWSLETTER = {
   // Cloudflare Turnstile SITE key (public). Empty = no captcha on the forms.
   // The SECRET key never goes here: it is a Script Property in Apps Script.
   turnstileSiteKey: '',
-  endpoint: 'https://script.google.com/macros/s/AKfycbwa_ieIpKpL5I364cB9ZgKXW6IY73kE2bbtbFJZqeWim5bWLP-xkq_XrhODY1LyCvvM/exec'
+  endpoint: 'https://script.google.com/macros/s/AKfycbzJj238FZOBjAFtKGdiWVA__b-4w_Jrtv5NCxdZGlwSu8gLyOUUDxBULy-nbGMMeA2YAw/exec'
 };
