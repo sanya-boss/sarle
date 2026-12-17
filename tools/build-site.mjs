@@ -100,6 +100,13 @@ function renderPage(page, lang, i18n) {
   root.setAttribute('lang', lang.iso);
   root.setAttribute('data-lang', lang.code);
 
+  // Font preloads meant for one language (data-preload-lang="ru": the Cyrillic
+  // files) stay only on that language's pages.
+  for (const l of doc.querySelectorAll('link[data-preload-lang]')) {
+    if (l.getAttribute('data-preload-lang') === lang.iso) l.removeAttribute('data-preload-lang');
+    else l.remove();
+  }
+
   if (lang.code !== 'EN') {
     // Same code the browser runs; it reads <html data-lang>.
     window.eval(i18n);

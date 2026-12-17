@@ -266,13 +266,12 @@
 .oc-error { margin: 32px 0 0; display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; line-height: 1.6; color: var(--oc-error); }
 .oc-error[hidden] { display: none; }
 .oc-submit-row { margin-top: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
-.oc-submit { border-color: var(--fg); color: var(--fg); padding: 0 34px; }
+.oc-submit { border-color: var(--fg); color: var(--fg); padding: 0 34px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
 .oc-submit:hover { background: var(--fg); color: var(--bg); }
 .oc-submit[disabled] { opacity: 0.5; cursor: not-allowed; border-color: var(--dim); color: var(--muted); background: none; }
 .oc-note { margin: 0; font-size: 12.5px; color: var(--muted); }
 @media (max-width: 640px) { .oc-submit { width: 100%; } }
 /* while the application is being sent: a spinning ring and "Sending…" */
-.oc-submit { display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
 .oc-spinner, .oc-submit-sending { display: none; }
 .oc-spinner {
   width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
@@ -413,7 +412,7 @@
 .iv-slide--light.is-active .iv-frame .oc-planet,
 .iv-slide--light.is-leaving .iv-frame .oc-planet { opacity: 1; }
 .iv-slide--light.is-active .iv-frame .oc-planet {
-  animation: oc-planet-in 1600ms cubic-bezier(.16, 1, .3, 1) 650ms both;
+  animation: oc-planet-in 1600ms cubic-bezier(.16, 1, .3, 1) 400ms both;
 }
 @keyframes oc-planet-in {
   from { opacity: 0; transform: translateY(28%); filter: blur(8px); }
@@ -498,10 +497,10 @@
   content: ''; position: absolute; inset: -6px; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, .6) 0 25%, rgba(255, 255, 255, 0) 70%);
   animation: oc-pin-glow 3.6s ease-in-out infinite;
+  animation-delay: var(--glow-delay, 0s);
 }
 /* other cities: a little smaller and softer than Tallinn */
 .oc-pin--city .oc-pin-dot { transform: scale(.8); }
-.oc-pin-dot::after { animation-delay: var(--glow-delay, 0s); }
 /* off screen, or while slide 01 is shown, the glows do not run */
 .iv-slide--light.oc-offscreen .oc-pin, .iv-slide--light.oc-offscreen .oc-pin-dot::after,
 .iv-slide--light:not(.is-active):not(.is-leaving) .oc-pin-dot::after { animation-play-state: paused; }

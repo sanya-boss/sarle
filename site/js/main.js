@@ -29,14 +29,26 @@
     var header = document.getElementById('site-header');
     if (!header) return;
     var solid = null;
-    var onScroll = function () {
-      var isSolid = window.scrollY > 80;
+    function set(isSolid) {
       if (isSolid === solid) return;
       solid = isSolid;
       header.classList.toggle('is-solid', isSolid);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    }
+    // Solid once the page is scrolled more than 80px. Watched with an
+    // invisible 1px marker at 80px from the top instead of a scroll handler:
+    // reading scrollY on every scroll event made the browser recalculate
+    // styles mid-scroll. The marker is out of view exactly when scrollY > 80.
+    if ('IntersectionObserver' in window) {
+      var mark = document.createElement('div');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.style.cssText = 'position:absolute;top:80px;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden';
+      document.body.appendChild(mark);
+      new IntersectionObserver(function (es) { set(!es[es.length - 1].isIntersecting); }).observe(mark);
+    } else {
+      var onScroll = function () { set(window.scrollY > 80); };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    }
   })();
 
   /* ---------------------------------------------------------------------
@@ -105,10 +117,12 @@
     var texts = Array.prototype.filter.call(document.querySelectorAll('[data-reveal]'), function (el) {
       return !el.closest(SKIP);
     });
-    imgs.forEach(function (img) {
+    // read every box first, then write: alternating getComputedStyle and a
+    // style write made the browser recalculate styles once per photo
+    imgs.map(function (img) {
       var box = img.parentNode;
-      if (box && box.tagName !== 'MAIN' && getComputedStyle(box).overflow === 'visible') box.style.overflow = 'hidden';
-    });
+      return box && box.tagName !== 'MAIN' && getComputedStyle(box).overflow === 'visible' ? box : null;
+    }).forEach(function (box) { if (box) box.style.overflow = 'hidden'; });
 
     function ready(img) {
       return new Promise(function (res) {
@@ -186,6 +200,7 @@
       function load() {
         if (loaded) return;
         loaded = true;
+        window.removeEventListener('scroll', arm);
         frame.addEventListener('load', function () { frame.classList.add('is-loaded'); }, { once: true });
         frame.src = frame.getAttribute('data-src');
       }
@@ -211,7 +226,7 @@
   (function setupParallax() {
     var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
     if (!nodes.length || reduced) return;
-    var raf = null;
+    var raf = null, active = 0;
     function run() {
       var vh = window.innerHeight;
       nodes.forEach(function (img) {
@@ -223,8 +238,18 @@
         img.style.transform = 'translate3d(' + shift.toFixed(2) + 'px,0,0)';
       });
     }
+    // Work only while a parallax photo is near the screen (it reads its
+    // position on every frame it moves, so not at all elsewhere on the page).
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.target.__near = e.isIntersecting; });
+        active = nodes.filter(function (img) { return img.parentNode.__near; }).length;
+        if (active) run();
+      }, { rootMargin: '80px 0px' });
+      nodes.forEach(function (img) { near.observe(img.parentNode); });
+    } else active = 1;
     window.addEventListener('scroll', function () {
-      if (raf) return;
+      if (raf || !active) return;
       raf = requestAnimationFrame(function () { raf = null; run(); });
     }, { passive: true });
     run();
@@ -709,14 +734,13 @@
           tAxis = adx > ady ? 'x' : 'y';
           if (tAxis === 'x') { dragging = true; userStop = true; wrap.classList.add('is-dragging'); lastX = x; }
         }
-        if (tAxis !== 'x') return;
-        if (e.cancelable) e.preventDefault();
+        if (tAxis !== 'x') return;   // CSS touch-action: pan-y keeps the page still on a sideways drag
         var dx = x - lastX;
         moved += Math.abs(dx);
         angle += dx * 0.009;
         lastX = x;
         paint();
-      }, { passive: false });
+      }, { passive: true }); // passive: vertical swipes never wait for JS
       wrap.addEventListener('touchend', function () { if (tAxis === 'x') up(); tAxis = null; }, { passive: true });
       wrap.addEventListener('click', function (e) {
         if (moved > 6) return;

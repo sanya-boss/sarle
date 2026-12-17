@@ -159,7 +159,17 @@
     canvas.parentNode.insertBefore(pin, canvas.nextSibling);
     img.style.setProperty('display', 'none', 'important');
     resize();
+    // Sizes are read again only when something actually resized, never on
+    // every frame (a read right after the pins' style writes forces the
+    // browser to recalculate styles and layout mid-frame).
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(function () { sizeDirty = true; geo = null; });
+      ro.observe(canvas);
+      ro.observe(canvas.parentNode);
+    }
   }
+  var sizeDirty = !('ResizeObserver' in window);
+  window.addEventListener('resize', function () { sizeDirty = true; geo = null; });
   loadTex(0, '/assets/intro/earth-' + TEX + '.jpg', gl.RGB);
   loadTex(1, '/assets/intro/clouds-' + TEX + '.jpg', gl.LUMINANCE);
 
@@ -205,7 +215,7 @@
 
   function draw(t) {
     if (!ready) return;
-    resize();
+    if (sizeDirty) { sizeDirty = !('ResizeObserver' in window); resize(); }
     step(t);
     gl.uniform1f(uLon, curLon);
     var sec = reduced ? 0 : (t - t0) / 1000;
@@ -288,17 +298,26 @@
   var pin = document.createDocumentFragment();
   pins.forEach(function (p) { pin.appendChild(p.el); });
 
+  // Where the globe sits inside the pins' parent, in the parent's own pixels.
+  // Rects are on-screen pixels, which differ when the section is scaled down
+  // (laptop zoom, the reveal's scale); k converts them, so the result does not
+  // change while the slide slides or scales: it is measured once, again after
+  // a resize, and every couple of seconds as a safety net.
+  var geo = null, geoAge = 0;
+  function measureGeo(parent) {
+    var cr = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect();
+    if (!pr.width || !cr.width) return null;
+    var k = parent.offsetWidth / pr.width;
+    return { left: (cr.left - pr.left) * k, top: (cr.top - pr.top) * k, width: cr.width * k, height: cr.height * k };
+  }
   function placePin() {
     var parent = canvas.parentNode;
     if (!parent) return;
+    if (!geo || ++geoAge > 90) { geo = measureGeo(parent); geoAge = 0; }
+    if (!geo) return;
     // turn the globe's way: same maths as the shader, backwards
     var cl = Math.cos(curLon), sl = Math.sin(curLon), c = Math.cos(curTilt), s = Math.sin(curTilt);
-    var cr = canvas.getBoundingClientRect(), pr = parent.getBoundingClientRect();
-    // rects are on-screen pixels; pins are placed in the parent's own pixels,
-    // which differ when the section is scaled down (laptop zoom)
-    var k = pr.width ? parent.offsetWidth / pr.width : 1;
-    cr = { left: cr.left * k, top: cr.top * k, width: cr.width * k, height: cr.height * k };
-    pr = { left: pr.left * k, top: pr.top * k };
+    var cr = geo, pr = { left: 0, top: 0 };
     for (var i = 0; i < pins.length; i++) {
       var v = pins[i].v;
       var wx = v[0] * cl - v[2] * sl, wz = v[2] * cl + v[0] * sl, wy = v[1];

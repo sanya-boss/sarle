@@ -117,7 +117,11 @@
   }
   function close() {
     modal.classList.remove('is-open');
-    document.body.style.overflow = '';
+    // opened on top of the Open Call form (or another overlay): that one still
+    // needs the page behind it locked
+    if (!document.querySelector('.oc-modal.is-open, .mobile-menu.is-open, .lightbox.is-open, .hp-gallery-3d__lightbox--open')) {
+      document.body.style.overflow = '';
+    }
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   document.addEventListener('click', function (e) {
