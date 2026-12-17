@@ -267,6 +267,15 @@ img { max-width: none; }
 .burger.is-open .burger-bar:nth-child(1) { transform: translateY(3.5px) rotate(45deg); }
 .burger.is-open .burger-bar:nth-child(2) { transform: translateY(-3.5px) rotate(-45deg); }
 
+/* Phones and tablets: no live blur behind the fixed header. Re-blurring the
+   page under it on every scroll frame is one of the costliest things a phone
+   GPU does; a slightly denser tint looks the same at that size. */
+@media (max-width: 939px), (hover: none) {
+  .site-header, .site-header.is-solid { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header { background: rgba(19, 19, 18, 0.86); }
+  .site-header.is-solid { background: rgba(19, 19, 18, 0.94); }
+}
+
 @media (max-width: 939px) {
   /* phones: the Sarle wordmark stays, so every page says whose site it is */
   .brand-logo { display: block; height: 22px; }
@@ -464,6 +473,10 @@ img { max-width: none; }
 .iv-line > span { display: block; transform: translate3d(0, 112%, 0); transition: transform 800ms cubic-bezier(.19,1,.22,1); }
 .iv-slide.is-active .iv-line > span { transform: none; transition-delay: 750ms; }
 .iv-slide.is-active .iv-line + .iv-line > span { transition-delay: 830ms; }
+/* every slide but the Open Call one: the title just fades up a little */
+.iv-slide:not(.iv-slide--light) .iv-line > span { transform: translate3d(0, 10%, 0); opacity: 0; transition: transform 700ms cubic-bezier(.19,1,.22,1), opacity 500ms ease; }
+.iv-slide:not(.iv-slide--light).is-active .iv-line > span { transform: none; opacity: 1; transition-delay: 500ms; }
+.iv-slide:not(.iv-slide--light).is-active .iv-line + .iv-line > span { transition-delay: 540ms; }
 /* leaving slide freezes in place; the next slide's photo wipes over it */
 .iv-slide.is-leaving .iv-line > span,
 .iv-slide.is-leaving .iv-side,
@@ -488,6 +501,8 @@ img { max-width: none; }
 .iv-side .lead { margin: 0; }
 .iv-side > :not(.iv-title) { opacity: 0; transform: translate3d(0, 12px, 0); transition: opacity 400ms ease, transform 600ms cubic-bezier(.22,.61,.36,1); }
 .iv-slide.is-active .iv-side > :not(.iv-title) { opacity: 1; transform: none; transition-delay: 950ms; }
+.iv-slide:not(.iv-slide--light) .iv-side > :not(.iv-title) { transform: translate3d(0, 4px, 0); }
+.iv-slide:not(.iv-slide--light).is-active .iv-side > :not(.iv-title) { transform: none; transition-delay: 600ms; }
 .iv-dates { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 12px; letter-spacing: 0.22em; color: var(--fg); }
 /* Wipe is done with transforms only (GPU-composited, no repaint per frame):
    .iv-pan slides in from the right, .iv-pan-in counter-slides so the photo
@@ -965,8 +980,8 @@ img { max-width: none; }
   translate: 0 var(--rv-y, 46px);
   filter: var(--rv-f, blur(7px));
   transition:
-    opacity 900ms cubic-bezier(.33, 0, .2, 1),
-    translate 1300ms var(--rv-ease),
+    opacity var(--rv-t-o, 900ms) cubic-bezier(.33, 0, .2, 1),
+    translate var(--rv-t-y, 1300ms) var(--rv-ease),
     filter 1000ms var(--rv-ease),
     color 300ms ease, background-color 300ms ease, border-color 300ms ease;
   transition-delay:
@@ -992,7 +1007,7 @@ img { max-width: none; }
 .rv [data-reveal]:has(> * + *) > :is(h1, h2):not(:is(section.intro, [data-no-reveal]) *) {
   clip-path: inset(-0.3em -0.3em var(--rv-mask, 100%) -0.3em);
   transition-property: opacity, translate, filter, color, background-color, border-color, clip-path;
-  transition-duration: 900ms, 1300ms, 1000ms, 300ms, 300ms, 300ms, 1400ms;
+  transition-duration: var(--rv-t-o, 900ms), var(--rv-t-y, 1300ms), 1000ms, 300ms, 300ms, 300ms, 1400ms;
   transition-timing-function: cubic-bezier(.33, 0, .2, 1), var(--rv-ease), var(--rv-ease), ease, ease, ease, cubic-bezier(.65, 0, .2, 1);
   transition-delay:
     calc(var(--rv-d, 0ms) + var(--rv-i, 0) * var(--rv-step)),
@@ -1001,6 +1016,22 @@ img { max-width: none; }
     0s, 0s, 0s,
     calc(var(--rv-d, 0ms) + var(--rv-i, 0) * var(--rv-step));
 }
+
+/* Quiet text everywhere except Open Call: a short 8px fade-up, no blur, no
+   heading mask, a tighter stagger. The Open Call section (#exhibition), its
+   intro slide and the application form keep the full entrance. Photos keep
+   their curtain. */
+.rv :is(main > section:not(#exhibition), .site-footer) {
+  --rv-y: 8px;
+  --rv-f: none;
+  --rv-mask: -0.3em;
+  --rv-step: 45ms;
+  --rv-t-o: 600ms;
+  --rv-t-y: 800ms;
+}
+.rv :is(main > section:not(#exhibition), .site-footer) .rv-in,
+.rv :is(main > section:not(#exhibition), .site-footer).rv-in { --rv-y: 0px; }
+.rv.rv-done :is(main > section:not(#exhibition), .site-footer) { --rv-y: 0px; }
 
 /* photos: curtain rises from the bottom while the frame settles from a zoom */
 .rv main img:not([src*=".svg"]):not(:is(section.hero, section.intro, .art-ring-wrap, [data-reveal="card"], [data-slide], .lightbox, .hp-gallery-3d, .hp-gallery-3d__lightbox, [data-no-reveal]) img) {

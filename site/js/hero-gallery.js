@@ -38,32 +38,39 @@
       // CSS loops in the hero (logo glow, "Scroll down" arrow) pause off screen too
       var hero = wrap.closest('.hero');
       if (hero) hero.classList.toggle('is-offscreen', !onScreen);
-    }).observe(wrap);
+    }, { rootMargin: '-2px 0px -2px 0px' }).observe(wrap);   // a hero just touching the edge counts as off screen
   }
 
+  // Every card's last written values: a style is written only when it changed,
+  // so the browser re-styles as little as possible on each frame (phones).
+  var last = items.map(function () { return {}; });
+  function set(i, prop, val) {
+    if (last[i][prop] !== val) { items[i].style[prop] = val; last[i][prop] = val; }
+  }
   function render() {
     if (!sizes) measure();
     var radius = sizes.radius;
     var step = 360 / N;
-    var iw = sizes.iw, ih = sizes.ih;
+    var ml = (-sizes.iw / 2) + 'px', mt = (-sizes.ih / 2) + 'px';
     for (var i = 0; i < N; i++) {
       var cardAngle = step * i + angle;
       var rad = cardAngle * Math.PI / 180;
       var cosVal = Math.cos(rad);
-      var x = Math.sin(rad) * radius;
-      var z = cosVal * radius;
-      var sc = 0.38 + 0.62 * ((cosVal + 1) / 2);
-      items[i].style.transform = 'translateX(' + x.toFixed(2) + 'px) translateZ(' + z.toFixed(2) + 'px) rotateY(' + (-cardAngle).toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
-      items[i].style.marginLeft = (-iw / 2) + 'px';
-      items[i].style.marginTop = (-ih / 2) + 'px';
       var op = 1;
       if (cosVal < -0.2) {
         var tb = Math.min(1, (-0.2 - cosVal) / 0.3);
         op = (i % 2) ? 1 - tb : 1 - tb * 0.55;
       }
-      items[i].style.opacity = op.toFixed(3);
-      items[i].style.visibility = op < 0.01 ? 'hidden' : 'visible';
-      items[i].style.zIndex = Math.round((cosVal + 1) * 50);
+      set(i, 'marginLeft', ml);
+      set(i, 'marginTop', mt);
+      set(i, 'visibility', op < 0.01 ? 'hidden' : 'visible');
+      if (op < 0.01) continue;              // hidden behind the logo: nothing else to move
+      var x = Math.sin(rad) * radius;
+      var z = cosVal * radius;
+      var sc = 0.38 + 0.62 * ((cosVal + 1) / 2);
+      set(i, 'transform', 'translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) rotateY(' + (-cardAngle).toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')');
+      set(i, 'opacity', op.toFixed(2));
+      set(i, 'zIndex', String(Math.round((cosVal + 1) * 50)));
     }
   }
 

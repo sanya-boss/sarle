@@ -54,6 +54,7 @@
   function open(e) {
     if (e) e.preventDefault();
     lastFocus = document.activeElement;
+    labelCountries();   // usually done already, in idle time after load
     show(modal, document.getElementById('oc-name'));
   }
   function clearHash() {
@@ -148,9 +149,13 @@
   /* Country list: names in the page language, sorted for that language, the
      gallery's own country first. Values stay ISO codes (EE, LV, …). */
   var countrySel = document.getElementById('oc-country');
+  var labeledLang = '';
   function labelCountries() {
+    countrySel = countrySel || document.getElementById('oc-country');
     if (!countrySel || !window.Intl || !Intl.DisplayNames) return;
     var lang = document.documentElement.lang || 'en';
+    if (labeledLang === lang) return;   // ~250 names: do the work once per language
+    labeledLang = lang;
     var names;
     try { names = new Intl.DisplayNames([lang, 'en'], { type: 'region' }); } catch (err) { return; }
     var chosen = countrySel.value;
@@ -164,8 +169,14 @@
     opts.forEach(function (o) { countrySel.appendChild(o); });
     countrySel.value = chosen;
   }
-  labelCountries();
-  document.addEventListener('sarle:langchange', labelCountries);
+  // Not during page load (it costs a phone ~70 ms): in idle time, or when the
+  // form is opened, whichever comes first.
+  function labelSoon() {
+    if (window.requestIdleCallback) requestIdleCallback(labelCountries, { timeout: 4000 });
+    else setTimeout(labelCountries, 1500);
+  }
+  labelSoon();
+  document.addEventListener('sarle:langchange', labelSoon);
 
   /* "All of the above" ticks every interest; unticking one clears it. */
   var allBox = form.querySelector('[data-oc-all]');
