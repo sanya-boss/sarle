@@ -418,7 +418,7 @@
       el.addEventListener('click', function () {
         if (moved > 6) return;
         var img = el.querySelector('img');
-        if (img) openLightbox(img.currentSrc || img.src);
+        if (img) openLightbox(img.src || img.currentSrc);
       });
     });
 

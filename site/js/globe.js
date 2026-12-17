@@ -121,10 +121,21 @@
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+  // Phones: a smaller canvas never shows the 2048px detail, so they get 1024px
+  // textures (a quarter of the bytes and of the upload work), fewer pixels
+  // (at most 1.5× the CSS size) and 30 frames a second while nobody touches
+  // the globe. It still turns smoothly; dragging always runs at full rate.
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  var MAX_DPR = coarse ? 1.5 : 2;
+  var IDLE_FRAME_MS = coarse ? 33 : 0;
+  var texPx = (img.clientWidth || 300) * Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  var TEX = coarse || texPx <= 700 ? '1024' : '2048';
+
   var ready = false, loaded = 0;
   function loadTex(unit, src, format) {
     var t = gl.createTexture(), im = new Image();
-    im.onload = function () {
+    im.decoding = 'async';
+    function upload() {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, format, format, gl.UNSIGNED_BYTE, im);
@@ -134,6 +145,10 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       if (++loaded === 2) begin();
+    }
+    // decode off the main thread first, then hand the pixels to the GPU
+    im.onload = function () {
+      if (im.decode) im.decode().then(upload, upload); else upload();
     };
     im.src = new URL(src, document.baseURI).href;
   }
@@ -145,11 +160,11 @@
     img.style.setProperty('display', 'none', 'important');
     resize();
   }
-  loadTex(0, '/assets/intro/earth-2048.jpg', gl.RGB);
-  loadTex(1, '/assets/intro/clouds-2048.jpg', gl.LUMINANCE);
+  loadTex(0, '/assets/intro/earth-' + TEX + '.jpg', gl.RGB);
+  loadTex(1, '/assets/intro/clouds-' + TEX + '.jpg', gl.LUMINANCE);
 
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     var w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     if (canvas.width !== w) { canvas.width = w; canvas.height = w; gl.viewport(0, 0, w, w); }
   }
@@ -290,17 +305,21 @@
       var ny = c * wy - s * wz, nz = s * wy + c * wz;
       var x = cr.left - pr.left + (1 + wx * 0.94) / 2 * cr.width;
       var y = cr.top - pr.top + (1 - ny * 0.94) / 2 * cr.height;
-      var st = pins[i].el.style;
-      st.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      st.setProperty('--pin-vis', Math.max(0, Math.min(1, (nz - 0.12) * 5)).toFixed(3));
+      // write only what changed: a pin hidden behind the planet stays untouched
+      var p = pins[i], vis = Math.max(0, Math.min(1, (nz - 0.12) * 5)).toFixed(2);
+      if (vis !== p.vis) { p.el.style.setProperty('--pin-vis', vis); p.vis = vis; }
+      if (vis === '0.00' && p.tr) continue;
+      var tr = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      if (tr !== p.tr) { p.el.style.transform = tr; p.tr = tr; }
     }
   }
 
-  var visible = true;
+  var visible = true, lastDraw = 0;
   function loop(t) {
     // only spend frames while the slide is shown and on screen
-    if (visible && (!slide || slide.classList.contains('is-active') || slide.classList.contains('is-leaving'))) draw(t);
-    else last = t;
+    if (visible && (!slide || slide.classList.contains('is-active') || slide.classList.contains('is-leaving'))) {
+      if (dragging || t - lastDraw >= IDLE_FRAME_MS - 4) { draw(t); lastDraw = t; }
+    } else last = t;
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
@@ -344,7 +363,7 @@
       visible = es[0].isIntersecting;
       // the pins' breathing glow repaints every frame: stop it off screen
       if (slide) slide.classList.toggle('oc-offscreen', !visible);
-    }).observe(canvas);
+    }, { rootMargin: '-2px 0px -2px 0px' }).observe(canvas);
   }
   document.addEventListener('visibilitychange', function () { visible = !document.hidden; });
 })();
