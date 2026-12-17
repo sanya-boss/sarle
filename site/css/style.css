@@ -1,4 +1,4 @@
-html { overflow-x: clip; }
+html { overflow-x: hidden; overflow-x: clip; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 /* ==========================================================================
    Sarle Art Gallery & Studio — stylesheet
    Color tokens and type scale carried over verbatim from the original design.
@@ -20,8 +20,6 @@ html { overflow-x: clip; }
   --font-body: Inter, system-ui, sans-serif;
 }
 
-html { scroll-behavior: smooth; }
-
 body {
   margin: 0;
   background: var(--bg);
@@ -40,18 +38,16 @@ a:hover { color: var(--muted); }
 
 ::selection { background: var(--fg); color: var(--bg); }
 
-/* No browser-default blue flash on tap and no stray selection on controls */
-html { -webkit-tap-highlight-color: transparent; }
+/* No browser-default blue flash on tap (html: above) and no stray selection on controls */
 a, button, label, summary, [role="button"], [tabindex] { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 button, .btn, .lang-btn, .burger, .nav-link, .mobile-nav-link, .footer-nav-link,
 .hp-gallery-3d, .art-ring-wrap, .lightbox { -webkit-user-select: none; user-select: none; }
 a, button, label { touch-action: manipulation; }
-img { -webkit-user-drag: none; }
+img { -webkit-user-drag: none; max-width: none; }
 :focus:not(:focus-visible) { outline: none; }
 
 button { font: inherit; }
 
-img { max-width: none; }
 /* width/height attrs only reserve aspect ratio; component rules below set the real size */
 :where(img[width][height]) { height: auto; }
 
@@ -473,8 +469,9 @@ img { max-width: none; }
 .iv-line > span { display: block; transform: translate3d(0, 112%, 0); transition: transform 800ms cubic-bezier(.19,1,.22,1); }
 .iv-slide.is-active .iv-line > span { transform: none; transition-delay: 450ms; }
 .iv-slide.is-active .iv-line + .iv-line > span { transition-delay: 530ms; }
-/* every slide but the Open Call one: the title just fades up a little */
-.iv-slide:not(.iv-slide--light) .iv-line > span { transform: none; transition: none; }
+/* every slide but the Open Call one keeps its original, slower timing */
+.iv-slide:not(.iv-slide--light).is-active .iv-line > span { transition-delay: 750ms; }
+.iv-slide:not(.iv-slide--light).is-active .iv-line + .iv-line > span { transition-delay: 830ms; }
 /* leaving slide freezes in place; the next slide's photo wipes over it */
 .iv-slide.is-leaving .iv-line > span,
 .iv-slide.is-leaving .iv-side,
@@ -499,8 +496,7 @@ img { max-width: none; }
 .iv-side .lead { margin: 0; }
 .iv-side > :not(.iv-title) { opacity: 0; transform: translate3d(0, 12px, 0); transition: opacity 400ms ease, transform 600ms cubic-bezier(.22,.61,.36,1); }
 .iv-slide.is-active .iv-side > :not(.iv-title) { opacity: 1; transform: none; transition-delay: 650ms; }
-.iv-slide:not(.iv-slide--light) .iv-side > :not(.iv-title) { transform: none; opacity: 1; transition: none; }
-.iv-slide:not(.iv-slide--light) .iv-side { transform: none; transition: opacity 400ms ease; }
+.iv-slide:not(.iv-slide--light).is-active .iv-side > :not(.iv-title) { transition-delay: 950ms; }
 .iv-dates { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 12px; letter-spacing: 0.22em; color: var(--fg); }
 /* Wipe is done with transforms only (GPU-composited, no repaint per frame):
    .iv-pan slides in from the right, .iv-pan-in counter-slides so the photo
@@ -1048,6 +1044,12 @@ img { max-width: none; }
 .rv-in { --rv-o: 1; --rv-y: 0px; --rv-f: none; --rv-mask: -0.3em; }
 img.rv-in, .iv-stage.rv-in { --rvi-o: 1; --rvi-s: 1; --rvi-w: 0%; }
 .rv.rv-done { --rv-o: 1; --rv-y: 0px; --rv-f: none; --rv-mask: -0.3em; --rvi-o: 1; --rvi-s: 1; --rvi-w: 0%; }
+
+/* Page-load entrances (only under html.rv, i.e. never with reduced motion) */
+@keyframes rv-drop { from { opacity: 0; translate: 0 -100%; } to { opacity: 1; translate: 0 0; } }
+@keyframes rv-rise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+.rv .site-header { animation: rv-drop 1100ms var(--rv-ease) 150ms both; }
+.rv .hero-hint { animation: rv-rise 1200ms var(--rv-ease) 1400ms both; }
 
 /* Overlays and menus ---------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {

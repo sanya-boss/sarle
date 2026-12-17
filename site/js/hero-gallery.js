@@ -120,9 +120,8 @@
       if (axis === 'x') begin(t.clientX);
     }
     if (axis !== 'x') return;
-    if (e.cancelable) e.preventDefault();
-    drag(t.clientX);
-  }, { passive: false });
+    drag(t.clientX);   // CSS touch-action: pan-y keeps the page still on a sideways drag
+  }, { passive: true }); // passive: vertical swipes scroll at full speed, never wait for JS
   wrap.addEventListener('touchend', function () { if (axis === 'x') end(); axis = null; }, { passive: true });
 
   var lbCloseTimer = null;
