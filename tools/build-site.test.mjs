@@ -65,3 +65,13 @@ test('sitemap lists every page in every language', () => {
     assert.ok(xml.includes(`<loc>https://www.sarle.ee/${dir}${slug}</loc>`), dir + slug);
   }
 });
+
+test('/secret is published, but kept out of search and the sitemap', () => {
+  for (const f of ['index.html', 'gallery.html', 'shop.html']) {
+    assert.match(read('secret/' + f), /<meta name="robots" content="noindex, nofollow">/, f);
+    for (const [, u] of read('secret/' + f).matchAll(/\s(?:src|href)="((?!https?:|mailto:|tel:|#|\/)[^"#?]+)"/g)) {
+      if (u !== './') assert.ok(exists(path.join('secret', u)), `${f}: ${u} missing`);
+    }
+  }
+  assert.ok(!read('sitemap.xml').includes('secret') && !read('robots.txt').includes('secret'));
+});

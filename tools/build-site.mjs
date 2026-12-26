@@ -20,7 +20,7 @@ const OUT = path.join(ROOT, '_site');
 const SITE = 'https://www.sarle.ee';
 
 // Only these from site/ are published; everything else stays in the repo.
-const COPY = ['css', 'js', 'assets', '404.html', 'favicon.ico', 'site.webmanifest',
+const COPY = ['css', 'js', 'assets', 'secret', '404.html', 'favicon.ico', 'site.webmanifest',
   'browserconfig.xml', 'robots.txt', 'sitemap.xml', 'CNAME'];
 const PAGES = [
   { file: 'index.html', slug: '' },
